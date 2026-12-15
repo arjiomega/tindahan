@@ -19,8 +19,10 @@ from app.main import create_app
 _DUMMY_DB = "postgresql+psycopg://postgres:postgres@localhost:5432/tindahan_test"
 
 
-def _test_database_url():
+def _test_database_url() -> str:
     url = os.getenv("TEST_DATABASE_URL")
+    if not url:
+        raise RuntimeError("TEST_DATABASE_URL is not set")
     return url
 
 
