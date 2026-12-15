@@ -5,10 +5,10 @@ from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
+import app.models  # noqa: F401
 from alembic import context
 from app.core.config import get_settings
 from app.core.db.base import Base
-from app.models import *
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -30,10 +30,8 @@ if config.config_file_name is not None:
 
 config.set_main_option(
     "sqlalchemy.url",
-    str(settings.database_url).replace("%", "%%"),
+    str(settings.database_url.get_secret_value()).replace("%", "%%"),
 )
-
-target_metadata = None
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:

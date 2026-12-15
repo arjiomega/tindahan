@@ -16,3 +16,18 @@ class HealthResponse(BaseModel):
 class DatabaseHealthResponse(BaseModel):
     status: HealthStatus
     database: HealthStatus
+
+
+class PaginationMeta(BaseModel):
+    total: int
+    page: int
+    per_page: int
+    total_pages: int
+
+
+class PaginationLinks(BaseModel):
+    self: str
+    first: str
+    last: str
+    prev: str | None
+    next: str | None
