@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from app.core.config import Settings, get_settings
 from app.core.health import router as health_router
+from app.router import router as api_router
 
 
 def create_app(settings: Settings | None = None):
@@ -37,6 +38,7 @@ def create_app(settings: Settings | None = None):
         lifespan=lifespan,
     )
     app.include_router(health_router)
+    app.include_router(api_router)
 
     app.add_middleware(
         CORSMiddleware,

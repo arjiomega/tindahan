@@ -1,0 +1,25 @@
+name: store-api
+
+on:
+  push:
+    branches: [main, "feat/**"]
+    paths:
+      - "apps/store-api/**"
+      - ".github/workflows/store-api.yml"
+  pull_request:
+    paths:
+      - "apps/store-api/**"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/store-api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --locked --group dev
+      - run: uv run pytest -q
+        env:
+          TEST_DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}

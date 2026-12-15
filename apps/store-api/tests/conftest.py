@@ -4,11 +4,30 @@ from collections.abc import AsyncIterator
 import pytest
 from asgi_lifespan import LifespanManager
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import (
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
 
+import app.models as _app_models  # noqa: F401
 from app.core.config import get_settings
+from app.core.db.base import Base
 from app.main import create_app
 
 _DUMMY_DB = "postgresql+psycopg://postgres:postgres@localhost:5432/tindahan_test"
+
+
+def _test_database_url():
+    url = os.getenv("TEST_DATABASE_URL")
+    return url
+
+
+async def _prepare_database(engine) -> None:
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+        await conn.execute(text("TRUNCATE TABLE items"))
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -34,3 +53,31 @@ async def client(app) -> AsyncIterator[AsyncClient]:
             base_url="http://test",
         ) as ac:
             yield ac
+
+
+@pytest.fixture
+async def clean_db() -> AsyncIterator[None]:
+    url = _test_database_url()
+    engine = create_async_engine(url)
+    try:
+        await _prepare_database(engine)
+        yield
+    finally:
+        await engine.dispose()
+
+
+@pytest.fixture
+async def db_session() -> AsyncIterator[AsyncSession]:
+    url = _test_database_url()
+    engine = create_async_engine(url)
+    try:
+        await _prepare_database(engine)
+        sessionmaker = async_sessionmaker(
+            bind=engine,
+            class_=AsyncSession,
+            expire_on_commit=False,
+        )
+        async with sessionmaker() as session:
+            yield session
+    finally:
+        await engine.dispose()
