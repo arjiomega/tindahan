@@ -30,10 +30,8 @@ if config.config_file_name is not None:
 
 config.set_main_option(
     "sqlalchemy.url",
-    str(settings.database_url).replace("%", "%%"),
+    str(settings.database_url.get_secret_value()).replace("%", "%%"),
 )
-
-target_metadata = None
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:
