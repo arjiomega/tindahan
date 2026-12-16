@@ -2,13 +2,19 @@ name: store-api
 
 on:
   push:
-    branches: [main, "feat/**"]
+    branches: [main]
     paths:
       - "apps/store-api/**"
       - ".github/workflows/store-api.yml"
   pull_request:
+    branches: [main]
     paths:
       - "apps/store-api/**"
+      - ".github/workflows/store-api.yml"
+
+concurrency:
+  group: store-api-tests
+  cancel-in-progress: false
 
 jobs:
   test:
