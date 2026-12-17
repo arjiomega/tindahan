@@ -2,7 +2,7 @@ name: store-api
 
 on:
   push:
-    branches: [main, "feat/storefront-dashboard"]
+    branches: [main]
     paths:
       - "apps/store-api/**"
       - ".github/workflows/store-api.yml"
