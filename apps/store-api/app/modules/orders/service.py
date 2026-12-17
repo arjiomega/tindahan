@@ -82,6 +82,32 @@ class OrderService:
             raise OrderNotFound(order_id)
         return order
 
+    async def list_orders(
+        self,
+        *,
+        status: OrderStatus | None = None,
+        limit: int = 20,
+        offset: int = 0,
+    ) -> list[Order]:
+        return await self.repo.list_orders(
+            status=status,
+            limit=limit,
+            offset=offset,
+        )
+
+    async def count_orders(
+        self,
+        *,
+        status: OrderStatus | None = None,
+    ) -> int:
+        return await self.repo.count_orders(status=status)
+
+    async def sum_paid_revenue(self) -> Decimal:
+        return await self.repo.sum_paid_revenue()
+
+    async def count_orders_by_status(self) -> dict[OrderStatus, int]:
+        return await self.repo.count_by_status()
+
     async def pay_order(
         self,
         order_id: uuid.UUID,
