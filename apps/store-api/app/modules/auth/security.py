@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import jwt
 from pwdlib import PasswordHash
@@ -23,13 +23,14 @@ def verify_password(password: str, password_hash: str) -> bool:
 
 def create_access_token(user: User) -> str:
     settings = get_settings()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     payload = {
         "sub": str(user.id),
         "role": str(user.role),
         "iss": ISSUER,
         "iat": now,
-        "exp": now + timedelta(
+        "exp": now
+        + timedelta(
             minutes=settings.access_token_expire_minutes,
         ),
     }
