@@ -28,9 +28,7 @@ class OrderService:
     ) -> dict[uuid.UUID, int]:
         quantities: dict[uuid.UUID, int] = {}
         for line in lines:
-            quantities[line.item_id] = (
-                quantities.get(line.item_id, 0) + line.quantity
-            )
+            quantities[line.item_id] = quantities.get(line.item_id, 0) + line.quantity
         return quantities
 
     async def checkout(self, data: OrderCreate) -> Order:
@@ -39,7 +37,7 @@ class OrderService:
         items_by_id = {item.id: item for item in items}
 
         order_items: list[OrderItem] = []
-        total = Decimal("0")
+        total = Decimal(0)
         for item_id in sorted(quantities):
             item = items_by_id.get(item_id)
             if item is None or item.status != ItemStatus.ACTIVE:

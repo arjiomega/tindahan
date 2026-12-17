@@ -1,7 +1,5 @@
 import uuid
 
-from .models import OrderStatus
-
 
 class OrderNotFound(Exception):
     def __init__(self, order_id: uuid.UUID) -> None:
