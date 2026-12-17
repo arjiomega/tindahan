@@ -39,6 +39,11 @@ class Settings(BaseSettings):
         validation_alias="JWT_SECRET",
     )
 
+    access_token_expire_minutes: int = Field(
+        default=720,
+        validation_alias="ACCESS_TOKEN_EXPIRE_MINUTES",
+    )
+
 
 @lru_cache
 def get_settings() -> Settings:

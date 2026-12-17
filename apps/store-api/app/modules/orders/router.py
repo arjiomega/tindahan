@@ -1,9 +1,10 @@
 import logging
 import uuid
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.core.db.db import SessionDep
+from app.modules.auth.dependencies import require_owner
 from app.modules.orders.exceptions import (
     OrderConflict,
     OrderItemUnavailable,
@@ -54,6 +55,7 @@ async def get_order(order_id: uuid.UUID, session: SessionDep):
     "/{order_id}/pay",
     response_model=OrderOut,
     status_code=status.HTTP_200_OK,
+    dependencies=[Depends(require_owner)],
 )
 async def pay_order(
     order_id: uuid.UUID,
@@ -81,6 +83,7 @@ async def pay_order(
     "/{order_id}/cancel",
     response_model=OrderOut,
     status_code=status.HTTP_200_OK,
+    dependencies=[Depends(require_owner)],
 )
 async def cancel_order(order_id: uuid.UUID, session: SessionDep):
     service = OrderService(session)

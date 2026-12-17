@@ -1,9 +1,18 @@
 import uuid
 
+import pytest
 from httpx import AsyncClient
 
 ITEMS = "/api/v1/items"
 ORDERS = "/api/v1/orders"
+
+
+@pytest.fixture(autouse=True)
+async def _authenticated(
+    client: AsyncClient,
+    owner_headers: dict[str, str],
+) -> None:
+    client.headers.update(owner_headers)
 
 
 async def _create_item(

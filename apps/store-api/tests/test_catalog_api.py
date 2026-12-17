@@ -1,9 +1,18 @@
 import uuid
 from urllib.parse import parse_qs, urlparse
 
+import pytest
 from httpx import AsyncClient
 
 API = "/api/v1/items"
+
+
+@pytest.fixture(autouse=True)
+async def _authenticated(
+    client: AsyncClient,
+    owner_headers: dict[str, str],
+) -> None:
+    client.headers.update(owner_headers)
 
 
 async def _create_item(
