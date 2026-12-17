@@ -2,7 +2,11 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.catalog.exceptions import ItemArchived, ItemNotFound
+from app.modules.catalog.exceptions import (
+    InsufficientStock,
+    ItemArchived,
+    ItemNotFound,
+)
 
 from .models import Item, ItemStatus
 from .repository import ItemRepository
@@ -41,6 +45,25 @@ class ItemService:
         if item.status == ItemStatus.ARCHIVED:
             raise ItemArchived(item_id)
         return item
+
+    async def get_items(self, item_ids: set[uuid.UUID]) -> list[Item]:
+        return await self.repo.get_items(item_ids)
+
+    async def decrement_stock(
+        self,
+        item_id: uuid.UUID,
+        quantity: int,
+    ) -> None:
+        decremented = await self.repo.decrement_stock(item_id, quantity)
+        if not decremented:
+            raise InsufficientStock(item_id)
+
+    async def restore_stock(
+        self,
+        item_id: uuid.UUID,
+        quantity: int,
+    ) -> None:
+        await self.repo.restore_stock(item_id, quantity)
 
     async def create_item(self, data: ItemCreate) -> Item:
         item = Item(
