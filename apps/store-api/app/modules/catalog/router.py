@@ -1,10 +1,11 @@
 import logging
 import uuid
 
-from fastapi import APIRouter, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 
 from app.core.db.db import SessionDep
 from app.core.schemas import PaginationLinks, PaginationMeta
+from app.modules.auth.dependencies import require_owner
 from app.modules.catalog.exceptions import ItemArchived, ItemNotFound
 from app.modules.catalog.models import ItemStatus
 from app.modules.catalog.schemas import ItemCreate, ItemListOut, ItemOut, ItemUpdate
@@ -85,6 +86,7 @@ async def get_item(
     "",
     response_model=ItemOut,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_owner)],
 )
 async def create_item(
     data: ItemCreate,
@@ -94,7 +96,11 @@ async def create_item(
     return await service.create_item(data)
 
 
-@router.patch("/{item_id}", response_model=ItemOut)
+@router.patch(
+    "/{item_id}",
+    response_model=ItemOut,
+    dependencies=[Depends(require_owner)],
+)
 async def update_item(
     item_id: uuid.UUID,
     data: ItemUpdate,
@@ -118,7 +124,11 @@ async def update_item(
         ) from e
 
 
-@router.post("/{item_id}/archive", response_model=ItemOut)
+@router.post(
+    "/{item_id}/archive",
+    response_model=ItemOut,
+    dependencies=[Depends(require_owner)],
+)
 async def archive_item(item_id: uuid.UUID, session: SessionDep):
     service = ItemService(session)
     try:

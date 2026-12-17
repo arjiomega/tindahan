@@ -2,7 +2,7 @@ name: store-api
 
 on:
   push:
-    branches: [main, "feat/orders"]
+    branches: [main, "feat/auth"]
     paths:
       - "apps/store-api/**"
       - ".github/workflows/store-api.yml"
