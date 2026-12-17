@@ -26,15 +26,17 @@ def _test_database_url() -> str:
     return url
 
 
-async def _truncate_items(engine) -> None:
+async def _truncate_tables(engine) -> None:
     async with engine.begin() as conn:
-        await conn.execute(text("TRUNCATE TABLE items"))
+        await conn.execute(
+            text("TRUNCATE TABLE order_items, orders, items"),
+        )
 
 
 async def _prepare_database(engine) -> None:
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-    await _truncate_items(engine)
+    await _truncate_tables(engine)
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -69,7 +71,7 @@ async def clean_db() -> AsyncIterator[None]:
     try:
         await _prepare_database(engine)
         yield
-        await _truncate_items(engine)
+        await _truncate_tables(engine)
     finally:
         await engine.dispose()
 
@@ -87,6 +89,6 @@ async def db_session() -> AsyncIterator[AsyncSession]:
         )
         async with sessionmaker() as session:
             yield session
-        await _truncate_items(engine)
+        await _truncate_tables(engine)
     finally:
         await engine.dispose()
