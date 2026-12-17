@@ -174,6 +174,76 @@ async def test_list_items_rejects_invalid_pagination(
     assert (await client.get(API, params={"page": 0})).status_code == 422
     assert (await client.get(API, params={"per_page": 0})).status_code == 422
     assert (await client.get(API, params={"per_page": 101})).status_code == 422
+    assert (
+        await client.get(API, params={"q": "x" * 101})
+    ).status_code == 422
+
+
+async def test_list_items_searches_name_case_insensitively(
+    client: AsyncClient,
+    clean_db: None,
+) -> None:
+    await _create_item(client, name="Coke 1L")
+    await _create_item(client, name="Milk")
+    await _create_item(client, name="Coke Zero")
+
+    response = await client.get(API, params={"q": "  cOkE "})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert [item["name"] for item in body["data"]] == ["Coke 1L", "Coke Zero"]
+    assert body["meta"]["total"] == 2
+    assert _query(body["links"]["self"])["q"] == ["  cOkE "]
+
+
+async def test_list_items_search_excludes_archived(
+    client: AsyncClient,
+    clean_db: None,
+) -> None:
+    active = await _create_item(client, name="Coke Active")
+    archived = await _create_item(client, name="Coke Archived")
+    await client.post(f"{API}/{archived['id']}/archive")
+
+    response = await client.get(API, params={"q": "coke"})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert [item["id"] for item in body["data"]] == [active["id"]]
+    assert body["meta"]["total"] == 1
+
+
+async def test_list_items_search_escapes_wildcards(
+    client: AsyncClient,
+    clean_db: None,
+) -> None:
+    await _create_item(client, name="100% Juice")
+    await _create_item(client, name="100 Juice")
+    await _create_item(client, name="A_B")
+    await _create_item(client, name="AXB")
+
+    percent = await client.get(API, params={"q": "100%"})
+    underscore = await client.get(API, params={"q": "a_b"})
+
+    assert percent.status_code == 200
+    assert [item["name"] for item in percent.json()["data"]] == ["100% Juice"]
+    assert underscore.status_code == 200
+    assert [item["name"] for item in underscore.json()["data"]] == ["A_B"]
+
+
+async def test_list_items_blank_search_is_ignored(
+    client: AsyncClient,
+    clean_db: None,
+) -> None:
+    await _create_item(client, name="Coke")
+    await _create_item(client, name="Milk")
+
+    response = await client.get(API, params={"q": "   "})
+
+    assert response.status_code == 200
+    assert [item["name"] for item in response.json()["data"]] == [
+        "Coke",
+        "Milk",
+    ]
 
 
 async def test_get_item_not_found(

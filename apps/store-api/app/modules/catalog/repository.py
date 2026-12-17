@@ -6,6 +6,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.catalog.models import Item, ItemStatus
 
 
+def _escape_like(value: str) -> str:
+    return (
+        value.replace("\\", "\\\\")
+        .replace("%", "\\%")
+        .replace("_", "\\_")
+    )
+
+
 class ItemRepository:
     def __init__(self, session: AsyncSession):
         self.model = Item
@@ -24,11 +32,16 @@ class ItemRepository:
         self,
         *,
         status: ItemStatus | None = None,
+        q: str | None = None,
     ) -> int:
         statement = select(func.count()).select_from(self.model)
         if status is not None:
             statement = statement.where(
                 self.model.status == status,
+            )
+        if q is not None:
+            statement = statement.where(
+                self.model.name.ilike(f"%{_escape_like(q)}%", escape="\\"),
             )
         total = await self.session.scalar(statement)
         return total or 0
@@ -37,6 +50,7 @@ class ItemRepository:
         self,
         *,
         status: ItemStatus | None = None,
+        q: str | None = None,
         limit: int = 20,
         offset: int = 0,
     ) -> list[Item]:
@@ -45,10 +59,60 @@ class ItemRepository:
             statement = statement.where(
                 self.model.status == status,
             )
+        if q is not None:
+            statement = statement.where(
+                self.model.name.ilike(f"%{_escape_like(q)}%", escape="\\"),
+            )
         statement = (
             statement.order_by(self.model.name, self.model.id)
             .limit(limit)
             .offset(offset)
+        )
+        result = await self.session.scalars(statement)
+        return list(result.all())
+
+    async def count_out_of_stock(self) -> int:
+        statement = (
+            select(func.count())
+            .select_from(self.model)
+            .where(
+                self.model.status == ItemStatus.ACTIVE,
+                self.model.stock == 0,
+            )
+        )
+        total = await self.session.scalar(statement)
+        return total or 0
+
+    async def count_low_stock(self, threshold: int) -> int:
+        statement = (
+            select(func.count())
+            .select_from(self.model)
+            .where(
+                self.model.status == ItemStatus.ACTIVE,
+                self.model.stock <= threshold,
+            )
+        )
+        total = await self.session.scalar(statement)
+        return total or 0
+
+    async def list_low_stock(
+        self,
+        *,
+        threshold: int,
+        limit: int,
+    ) -> list[Item]:
+        statement = (
+            select(self.model)
+            .where(
+                self.model.status == ItemStatus.ACTIVE,
+                self.model.stock <= threshold,
+            )
+            .order_by(
+                self.model.stock,
+                self.model.name,
+                self.model.id,
+            )
+            .limit(limit)
         )
         result = await self.session.scalars(statement)
         return list(result.all())

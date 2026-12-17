@@ -3,6 +3,8 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.core.schemas import PaginationLinks, PaginationMeta
+
 from .models import OrderStatus
 
 
@@ -39,3 +41,9 @@ class OrderOut(BaseModel):
     contact_phone: str | None
     payment_reference: str | None
     items: list[OrderItemOut]
+
+
+class OrderListOut(BaseModel):
+    data: list[OrderOut]
+    meta: PaginationMeta
+    links: PaginationLinks

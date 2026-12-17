@@ -18,15 +18,24 @@ class ItemService:
         self.session = session
         self.repo = ItemRepository(session)
 
+    @staticmethod
+    def _normalize_query(q: str | None) -> str | None:
+        if q is None:
+            return None
+        normalized = q.strip()
+        return normalized or None
+
     async def list_items(
         self,
         *,
         status: ItemStatus | None = None,
+        q: str | None = None,
         limit: int = 20,
         offset: int = 0,
     ) -> list[Item]:
         return await self.repo.list_items(
             status=status,
+            q=self._normalize_query(q),
             limit=limit,
             offset=offset,
         )
@@ -35,8 +44,29 @@ class ItemService:
         self,
         *,
         status: ItemStatus | None = None,
+        q: str | None = None,
     ) -> int:
-        return await self.repo.count_items(status=status)
+        return await self.repo.count_items(
+            status=status,
+            q=self._normalize_query(q),
+        )
+
+    async def count_out_of_stock(self) -> int:
+        return await self.repo.count_out_of_stock()
+
+    async def count_low_stock(self, threshold: int) -> int:
+        return await self.repo.count_low_stock(threshold)
+
+    async def list_low_stock(
+        self,
+        *,
+        threshold: int,
+        limit: int,
+    ) -> list[Item]:
+        return await self.repo.list_low_stock(
+            threshold=threshold,
+            limit=limit,
+        )
 
     async def get_item(self, item_id: uuid.UUID) -> Item:
         item = await self.repo.get_item(item_id)
